@@ -4,13 +4,12 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-// 本文件位于 <repo>/plugin/dsh-closure-skin/tools/，向上三级即工作区根目录；
-// 不再写死盘符，换机器/换目录都能构建。
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..')
-const TEMPLATE = path.join(ROOT, 'plugin/dsh-closure-skin/src/client.template.js')
-const SRC = path.join(ROOT, 'plugin/dsh-closure-skin/src')
-const OUT = path.join(ROOT, 'plugin/dsh-closure-skin/lib/client.js')
-const RAW = path.join(ROOT, 'assets-src/raw/ac_s_closur')
+// 本文件位于插件仓库的 tools/ 下；以插件根目录为准，独立克隆与单体仓库都能构建。
+const PLUGIN = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const TEMPLATE = path.join(PLUGIN, 'src/client.template.js')
+const SRC = path.join(PLUGIN, 'src')
+const OUT = path.join(PLUGIN, 'lib/client.js')
+const RAW = path.join(PLUGIN, 'assets-src/raw/ac_s_closur')
 
 // 占位符 → 素材文件名；先在 src/ 找（预处理过的小图），再回退到 raw 素材库
 const ASSETS = {
@@ -52,6 +51,7 @@ const ASSETS = {
 }
 
 function findIn(dir, name) {
+  if (!fs.existsSync(dir)) return null
   const stack = [dir]
   while (stack.length) {
     const cur = stack.pop()
@@ -88,7 +88,7 @@ for (const [token, file] of Object.entries(ASSETS)) {
   const b64 = fs.readFileSync(full).toString('base64')
   const uri = `data:image/png;base64,${b64}`
   src = src.split(token).join(uri)
-  report.push({ token, file, path: path.relative(ROOT, full), bytes: fs.statSync(full).size, uriBytes: uri.length })
+  report.push({ token, file, path: path.relative(PLUGIN, full), bytes: fs.statSync(full).size, uriBytes: uri.length })
 }
 
 // 生成物里不留任何绝对路径
